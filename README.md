@@ -1,6 +1,6 @@
-# SarvDrishti AI: Showcase
+# SarvDrishti: Showcase
 
-**A bilingual (English/Hindi) Vedic astrology platform with an AI astrologer.** Live at [sarvdrishti.com](https://sarvdrishti.com).
+**A bilingual (English/Hindi) Vedic astrology platform for India, on web, Android and iOS.** Website: [sarvdrishti.com](https://sarvdrishti.com).
 
 > This repository is a **documentation-only showcase**. The production source code is private (company project), so no code, keys or user data are published here.
 
@@ -8,48 +8,60 @@
 
 | Area | Details |
 |---|---|
-| AI astrologer | Conversational answers about a user's birth chart in English or Hindi, streamed to the client |
-| Kundli | Birth charts rendered as dynamic SVG, with Hindi planet labels |
-| Matchmaking, Panchang, Din Chakra | Compatibility scoring, daily panchang, and a 24-hour day-quality view |
-| Rashifal | Daily, weekly and monthly readings for all 12 signs |
-| Wallet and payments | Credit top-ups with Razorpay; a prompt to add credits when the AI chat has none |
-| Astrologer side | Apply, go online, accept requests, weekly hours, earnings |
-| Accounts | Google sign-in and onboarding, shared with the mobile app |
+| AI astrologer | Answers about a user's birth chart in English or Hindi, streamed to the client |
+| Kundli and matchmaking | Birth charts drawn as SVG, family profiles and compatibility scoring |
+| Daily content | Rashifal, panchang and Din Chakra (a 24-hour day-quality view) |
+| Consultations | Live chat, voice and video calls and bookings with astrologers, with ratings, report and block |
+| Puja and jaap | Pandit booking at home or online, and e-Puja |
+| Wallet and payments | Razorpay, plus Apple In-App Purchase for AI packs on iPhone |
+| Partners | Onboarding, availability and earnings for astrologers and pandits |
+| Admin console | Catalogue, pricing, partner review and moderation |
 
 ## My role
 
-I built and shipped the **web application** and contributed to the **AI backend**:
+- **Web app:** built and shipped the earlier Next.js web application. In the current monorepo, work such as the partner dashboard UI, the Remedies page, astrologer report and block, and pinned search and filters (web and mobile).
+- **AI backend (first version):** tuned the LLM prompts (response-length budgets and token caps, a Hindi/English register rule, age-aware marriage-prediction logic, horizon caps) and wrote the system architecture and web-integration docs.
 
-- **Web app:** Next.js 16, React 19, TypeScript and Tailwind CSS 4; Firebase auth and data shared with the mobile app; Razorpay payments; responsive, bilingual UI.
-- **Charts:** kundli charts as dynamic SVG with responsive image fitting.
-- **AI backend contributions:** tuned the LLM prompts (response-length budgets and token caps, an i18n register rule for Hindi and English, age-aware marriage-prediction logic, horizon caps), and wrote the system architecture and web-integration docs.
+The platform is a team effort; the list above is my part of it.
 
 ## Architecture
 
+The platform has been rebuilt as a monorepo with its own backend.
+
 ```mermaid
 flowchart LR
-    U[Web / Mobile client] -->|Firebase Auth| F[(Firebase)]
-    U -->|HTTPS + streaming| API[AI backend - FastAPI]
-    API --> ENG[Deterministic astrology engine]
-    API --> CLS[Question classifier]
-    CLS -->|factual| TPL[Template answers - no LLM]
-    CLS -->|interpretive| LLM[LLM service]
-    ENG --> LLM
-    LLM --> VAL[Response validator]
-    VAL --> API
-    U --> RZP[Razorpay]
+    W[Web - Next.js] --> API
+    M[Mobile - Expo] --> API
+    AD[Admin - React] --> API
+    API[Core API - Bun + Hono] --> DB[(Postgres)]
+    API --> RT[Realtime - Socket.IO]
+    API --> WK[Background worker]
+    API --> AI[AI service - FastAPI]
+    AI --> ENG[Astrology engine]
+    AI --> LLM[LLM via Amazon Bedrock]
 ```
 
-Key design ideas in the backend:
+This shows the current design. The rebuilt AI service is not serving users yet; the first version still does.
 
-1. **Deterministic first, LLM last.** Planets, houses, dashas and compatibility are computed in Python; the model only interprets pre-computed facts, which limits hallucination and cost.
-2. **LLM output is untrusted.** Responses are validated against the real chart before the user sees them.
-3. **Cheapest sufficient path.** A tiered classifier sends factual questions to zero-LLM answers, and caches interpretive ones.
-4. **Observable.** Model calls are traced with quality scores and user feedback.
+Key design ideas:
+
+1. **Compute first, narrate second.** Planet positions come from a deterministic astrology engine, never from the model.
+2. **LLM output is untrusted.** Each sentence is checked against the computed facts, and one that fails is dropped.
+3. **Private by design.** In the new AI service, the model never receives a user's name, date of birth or place of birth.
+4. **Billing stays in the core API.** The AI service only answers; the backend charges and refunds.
+5. **Observable.** Error reporting, dashboards and alerts across the apps and services.
 
 ## Tech stack
 
-Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Firebase (Auth, Realtime Database, Cloud Functions) · Razorpay · VideoSDK · FastAPI (Python) · Docker · pnpm and Turborepo · GitHub Actions CI/CD
+| Layer | Tools |
+|---|---|
+| Web and admin | Next.js, React, TypeScript, Tailwind CSS |
+| Mobile | React Native (Expo), with self-hosted over-the-air updates |
+| Backend | Bun, Hono, Drizzle ORM, Postgres, Socket.IO |
+| AI and astrology | Python, FastAPI, Amazon Bedrock |
+| Calls and payments | VideoSDK, Razorpay, Apple In-App Purchase |
+| Infrastructure | AWS, Terraform, Cloudflare, Docker |
+| Tooling | Bun workspaces, Turborepo, Biome, GitHub Actions, Sentry, Grafana |
 
 ## Contact
 
